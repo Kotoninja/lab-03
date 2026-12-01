@@ -7,7 +7,12 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from src.constans import FORMAT_VERSION, LOAD_DIR, RESULTS_DIR
-from src.errors import DamagedFile, InvalidEssence, UnsupportedFormatVersion
+from src.errors import (
+    CatalogError,
+    DamagedFile,
+    InvalidEssence,
+    UnsupportedFormatVersion,
+)
 from src.models import BookModel
 
 
@@ -52,12 +57,14 @@ def load(file_path: Path) -> list[BookModel]:
     """Загрузить каталог из JSON"""
 
     document: dict | None = None
-    with open(LOAD_DIR / file_path, mode="r", encoding="utf-8") as f:
-        try:
-            document = json.load(f)
-        except json.JSONDecodeError:
-            raise DamagedFile(file_path=file_path)
-
+    try:
+        with open(LOAD_DIR / file_path, mode="r", encoding="utf-8") as f:
+            try:
+                document = json.load(f)
+            except json.JSONDecodeError:
+                raise DamagedFile(file_path=file_path)
+    except FileNotFoundError:
+        raise CatalogError("Файла не существует")
     if document is None or not isinstance(document, dict):
         raise DamagedFile(file_path=file_path)
 
